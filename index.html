@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>JavaScript Closures — Interactive Explanation</title>
+<style>
+  :root{
+    --bg1: #0f172a;
+    --accent1: #7c3aed;   /* purple */
+    --accent2: #06b6d4;   /* teal */
+    --glass: rgba(255,255,255,0.06);
+    --card-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    --muted: rgba(255,255,255,0.75);
+    --code-bg: rgba(0,0,0,0.45);
+    --btn-grad: linear-gradient(90deg,var(--accent1),var(--accent2));
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient( circle at 10% 10%, rgba(124,58,237,0.12) 0%, transparent 12%),
+                radial-gradient( circle at 90% 90%, rgba(6,182,212,0.08) 0%, transparent 12%),
+                var(--bg1);
+    color: #e6eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:40px;
+    box-sizing: border-box;
+  }
+
+  .wrap{
+    max-width:980px;
+    margin:0 auto;
+  }
+
+  .hero{
+    display:flex;
+    gap:20px;
+    align-items:flex-start;
+  }
+
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.04);
+    box-shadow: var(--card-shadow);
+    border-radius:18px;
+    padding:22px;
+    backdrop-filter: blur(6px) saturate(120%);
+  }
+
+  .intro{
+    flex:1;
+    padding:26px;
+    border-radius:14px;
+  }
+
+  h1{
+    margin:0 0 8px 0;
+    font-size:22px;
+    letter-spacing:0.2px;
+  }
+  p.lead{
+    margin:0 0 16px 0;
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  .badge{
+    display:inline-block;
+    padding:6px 10px;
+    border-radius:999px;
+    background: linear-gradient(90deg, rgba(124,58,237,0.14), rgba(6,182,212,0.12));
+    color: #fff;
+    font-weight:600;
+    font-size:13px;
+    margin-bottom:12px;
+  }
+
+  .demo-column{
+    width:420px;
+    min-width:320px;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .demo-card{
+    background: var(--glass);
+    border-radius:12px;
+    padding:14px;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .counter-display{
+    font-size:28px;
+    font-weight:700;
+    text-align:center;
+    padding:18px 8px;
+    border-radius:10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    margin-bottom:10px;
+  }
+
+  .controls{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+  }
+
+  button.btn{
+    padding:10px 14px;
+    border-radius:10px;
+    border: none;
+    cursor:pointer;
+    font-weight:600;
+    color: white;
+    background: var(--btn-grad);
+    box-shadow: 0 6px 18px rgba(124,58,237,0.18);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  button.btn:active{ transform:translateY(1px); }
+  button.ghost{
+    background: transparent;
+    border:1px solid rgba(255,255,255,0.06);
+    color: #e6eef8;
+    box-shadow:none;
+  }
+
+  pre.code{
+    background: var(--code-bg);
+    padding:12px;
+    border-radius:10px;
+    overflow:auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace;
+    font-size:13px;
+    color:#f6f8ff;
+    line-height:1.45;
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .explain{
+    margin-top:12px;
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.55;
+  }
+
+  .small{
+    font-size:13px;
+    color:rgba(230,238,248,0.7);
+  }
+
+  .demo-footer{
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    align-items:center;
+    margin-top:6px;
+  }
+
+  /* responsive */
+  @media (max-width:920px){
+    .hero{flex-direction:column;}
+    .demo-column{width:100%;}
+  }
+
+  /* code highlight accents */
+  .kw{ color:#ffd6e0; font-weight:700; }
+  .str{ color:#b8f2e6; }
+  .com{ color:#a7b0c4; font-style:italic; }
+  .fn{ color:#ffe7a7; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="card intro">
+        <div class="badge">JavaScript • Closures</div>
+        <h1>Understand Closures — small interactive guide</h1>
+        <p class="lead">
+          A <strong>closure</strong> is when an inner function "remembers" and
+          can access variables from its outer (enclosing) function even after
+          the outer function has finished executing. Closures let you preserve state,
+          create private data, and build powerful, modular code patterns.
+        </p>
+
+        <div class="explain">
+          <strong>How to read this page:</strong>
+          <ul style="margin:8px 0 0 16px; padding:0; color:var(--muted)">
+            <li>Try the live demos on the right to see closures in action.</li>
+            <li>View the example code blocks below — they are exactly what's running.</li>
+            <li>Short explainer below each example clarifies why it's a closure.</li>
+          </ul>
+        </div>
+
+        <hr style="border:none; height:1px; background: linear-gradient(90deg, rgba(124,58,237,0.12), rgba(6,182,212,0.08)); margin:18px 0; border-radius:4px;">
+
+        <h3 style="margin:6px 0;">Example 1 — Counter (classic closure)</h3>
+        <pre class="code" id="code1">
+<span class="com">// createCounter returns an inner function that remembers `count`</span>
+function createCounter() {
+  <span class="kw">let</span> count = 0;
+
+  <span class="com">// returned inner function forms a closure over `count`</span>
+  <span class="kw">return</span> function () {
+    count++;
+    <span class="kw">return</span> count;
+  };
+}
+
+// usage:
+const counter = createCounter();
+console.log(counter()); // 1
+console.log(counter()); // 2
+        </pre>
+        <p class="small">Explanation: The inner function (returned by <code>createCounter</code>) keeps access to the <code>count</code> variable even after <code>createCounter</code> has finished — that's the closure.</p>
+
+        <h3 style="margin:14px 0 6px 0;">Example 2 — Private secret factory</h3>
+        <pre class="code" id="code2">
+<span class="com">// makeSecretMaker returns an API that can read/change a private secret</span>
+function makeSecretMaker(initialSecret) {
+  <span class="kw">let</span> secret = initialSecret;
+
+  <span class="kw">return</span> {
+    get: function() { return secret; },
+    set: function(v) { secret = v; },
+    revealWhen: function(check) {
+      <span class="kw">return</span> function() {
+        <span class="kw">if</span>(check(secret)) return secret;
+        <span class="kw">return</span> null;
+      };
+    }
+  };
+}
+
+// usage:
+const s = makeSecretMaker('top-123');
+console.log(s.get()); // 'top-123'
+        </pre>
+        <p class="small">Explanation: The <code>secret</code> variable is private — only accessible through functions returned by the outer factory. Those functions close over (<em>remember</em>) the <code>secret</code> variable.</p>
+
+      </div>
+
+      <div class="card demo-column">
+        <div class="demo-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Live Counter Demo</strong>
+            <span class="small">Closure in action</span>
+          </div>
+
+          <div class="counter-display" id="counterValue">Clicked 0 times</div>
+
+          <div class="controls">
+            <button class="btn" id="clickBtn">Click</button>
+            <button class="btn ghost" id="resetBtn">Reset</button>
+          </div>
+
+          <div class="demo-footer">
+            <div class="small">Every click calls the closed-over function</div>
+            <button class="btn ghost" id="openConsole">Show console log</button>
+          </div>
+        </div>
+
+        <div class="demo-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>Secret Factory Demo</strong>
+            <span class="small">Data privacy with closure</span>
+          </div>
+
+          <div style="margin-top:10px;">
+            <div style="display:flex;gap:8px;">
+              <input id="secretInput" placeholder="type a new secret" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:#fff;">
+              <button class="btn" id="setSecretBtn">Set</button>
+            </div>
+            <div style="display:flex;gap:8px; margin-top:10px;">
+              <button class="btn ghost" id="getSecretBtn">Get Secret</button>
+              <button class="btn ghost" id="revealIfHas123">Reveal if contains "123"</button>
+            </div>
+
+            <div id="secretOutput" style="margin-top:12px;padding:10px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03);color:#e6eef8;">
+              Secret: <em>not retrieved yet</em>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-card" style="overflow:hidden;">
+          <strong>Quick tips</strong>
+          <ul style="margin:8px 0 0 16px; color:var(--muted)">
+            <li>Closures are created when a function is defined inside another function.</li>
+            <li>They are great for data privacy (private variables) and factories.</li>
+            <li>Be mindful of memory — closed-over variables stay alive as long as the inner function exists.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* === Example 1: counter closure === */
+function createCounter() {
+  let count = 0;
+  return function () {
+    count++;
+    return count;
+  };
+}
+
+// create a counter instance
+const counter = createCounter();
+
+const clickBtn = document.getElementById('clickBtn');
+const resetBtn = document.getElementById('resetBtn');
+const counterValue = document.getElementById('counterValue');
+const openConsole = document.getElementById('openConsole');
+
+clickBtn.addEventListener('click', () => {
+  const v = counter(); // each click uses the same closed-over `count`
+  counterValue.textContent = `Clicked ${v} times`;
+  console.log('[counter] clicked ->', v);
+});
+
+resetBtn.addEventListener('click', () => {
+  // to truly reset we create a new counter instance (closures keep their own state)
+  window.counter = createCounter();
+  // update local reference too
+  // note: this won't change the `counter` constant in this scope, so we reassign via window
+  // a slightly different approach:
+  const newCounter = createCounter();
+  // swap local reference by overwriting handler (small trick for demo)
+  clickBtn.replaceWith(clickBtn.cloneNode(true));
+  const newClickBtn = document.getElementById('clickBtn') || document.querySelector('#clickBtn');
+  newClickBtn.addEventListener('click', () => {
+    const v = newCounter();
+    counterValue.textContent = `Clicked ${v} times`;
+    console.log('[counter new] clicked ->', v);
+  });
+  counterValue.textContent = 'Clicked 0 times';
+  console.log('[counter] reset');
+});
+
+/* === Example 2: secret factory === */
+function makeSecretMaker(initialSecret) {
+  let secret = initialSecret;
+
+  return {
+    get: function () { return secret; },
+    set: function (v) { secret = v; },
+    revealWhen: function (check) {
+      return function () {
+        if (check(secret)) return secret;
+        return null;
+      };
+    }
+  };
+}
+
+const maker = makeSecretMaker('top-123');
+
+const secretInput = document.getElementById('secretInput');
+const setSecretBtn = document.getElementById('setSecretBtn');
+const getSecretBtn = document.getElementById('getSecretBtn');
+const revealBtn = document.getElementById('revealIfHas123');
+const secretOutput = document.getElementById('secretOutput');
+
+setSecretBtn.addEventListener('click', () => {
+  const v = secretInput.value.trim();
+  if (!v) { secretOutput.innerHTML = 'Secret: <em>please enter a value</em>'; return; }
+  maker.set(v);
+  secretOutput.innerHTML = 'Secret: <em>updated</em>';
+  console.log('[maker] set ->', v);
+});
+
+getSecretBtn.addEventListener('click', () => {
+  const s = maker.get();
+  secretOutput.innerHTML = 'Secret: <strong>' + s + '</strong>';
+  console.log('[maker] get ->', s);
+});
+
+// create a conditional revealer using closure that remembers the check
+const revealIfHas123Fn = maker.revealWhen(s => typeof s === 'string' && s.includes('123'));
+
+revealBtn.addEventListener('click', () => {
+  const res = revealIfHas123Fn();
+  if (res) {
+    secretOutput.innerHTML = 'Secret revealed: <strong>' + res + '</strong>';
+    console.log('[maker] reveal ->', res);
+  } else {
+    secretOutput.innerHTML = 'Secret: <em>condition not met</em>';
+    console.log('[maker] reveal -> condition not met');
+  }
+});
+
+/* openConsole button makes it easier to show logs (for demo) */
+openConsole.addEventListener('click', () => {
+  alert('Open your browser console (F12 / DevTools) to see logs from the demos.');
+});
+</script>
+</body>
+</html>
